@@ -32,9 +32,15 @@
 
 # PARAMETERS CELL ********************
 
-run_id  = "manual-run"
-wm_from = "1900-01-01T00:00:00"   # Lookup_Old_WM  → dbo.Silver_Watermark
-wm_to   = "1900-01-01T00:00:00"    # Lookup_New_WM  → dbo.Bronze_Watermark
+#run_id  = "manual-run"
+#wm_from = "1900-01-01T00:00:00"   # Lookup_Old_WM  → dbo.Silver_Watermark
+#wm_to   = "1900-01-01T00:00:00"    # Lookup_New_WM  → dbo.Bronze_Watermark
+
+run_id  = "dev-test-DE-27"
+wm_from = "2026-11-20T14:51:24"
+wm_to   = "2026-11-20T14:51:25"
+
+
 
 # METADATA ********************
 
@@ -199,16 +205,28 @@ df = df.withColumn(
 
 # CELL ********************
 
+# 7. მაღაზიისა და გადახდის მეთოდის სტანდარტიზაცია
+# DE-27: mapping გადატანილია dict-ში, დაემატა BOG Pay / TBC Pay / QR
+PAYMENT_MAP = {
+    "cash": "CASH", "csh": "CASH", "ნაღდი": "CASH",
+    "card": "CARD", "visa": "CARD", "mastercard": "CARD",
+    "debit card": "CARD", "credit card": "CARD", "ბარათი": "CARD",
+    "mobile": "MOBILE", "mobile pay": "MOBILE", "apple pay": "MOBILE", "google pay": "MOBILE",
+    "bog pay": "MOBILE", "tbc pay": "MOBILE",                         # DE-27
+    "qr": "QR", "qr pay": "QR", "qr code": "QR", "qr გადახდა": "QR",   # DE-27
+    "bank transfer": "BANK_TRANSFER", "transfer": "BANK_TRANSFER", "bt": "BANK_TRANSFER",
+}
+payment_expr = F.create_map(*[F.lit(x) for kv in PAYMENT_MAP.items() for x in kv])
+ 
 store_digits = F.regexp_extract(F.upper(F.col("storeid")), r"(\d+)", 1)
-payment      = F.lower(F.col("paymentmethod"))
+# DE-27: "TBC_Pay", "Apple-Pay", "bog  pay" -> "tbc pay", "apple pay", "bog pay"
+payment = F.regexp_replace(F.lower(F.col("paymentmethod")), r"[\s_\-]+", " ")
+ 
 df = (df
     .withColumn("store_id_clean",
         F.when(store_digits != "", F.concat(F.lit("ST"), F.lpad(store_digits, 3, "0"))))
-    .withColumn("payment_method_clean",
-        F.when(payment.isin("cash", "csh", "ნაღდი"), "CASH")
-         .when(payment.isin("card", "visa", "mastercard", "debit card", "credit card", "ბარათი"), "CARD")
-         .when(payment.isin("mobile", "mobile pay", "apple pay", "google pay"), "MOBILE")
-         .when(payment.isin("bank transfer", "transfer", "bt"), "BANK_TRANSFER")) )
+    .withColumn("payment_method_clean", payment_expr[payment]) )
+
 
 # METADATA ********************
 
@@ -257,7 +275,10 @@ rules = [
         | F.col("transaction_ts").isNull() | F.col("store_id_clean").isNull()
         | F.col("productid").isNull() | F.col("quantity_clean").isNull()
         | F.col("unit_price_clean").isNull() | F.col("total_amount_clean").isNull()
-        | F.col("payment_method_clean").isNull() | F.col("cashierid").isNull()),
+        | F.col("paymentmethod").isNull() | F.col("cashierid").isNull()),
+# DE-27: ნედლი სვეტი
+# DE-27: ველი შევსებულია, მაგრამ PAYMENT_MAP-ში არ არის
+    ("UNKNOWN_PAYMENT_METHOD",  F.col("paymentmethod").isNotNull() & F.col("payment_method_clean").isNull()),
     ("INVALID_PRODUCT_ID",    ~F.coalesce(F.col("productid").rlike(r"^P\d{5}$"), F.lit(False))),
     ("INVALID_QUANTITY",      F.col("quantity_clean").isNull() | (F.col("quantity_clean") == 0)
                               | ((F.col("quantity_clean") < 0) & ~is_return)),
@@ -444,6 +465,25 @@ notebookutils.notebook.exit(json.dumps({
     "RowsRejected":   rows_rejected,
     "RowsSuperseded": rows_superseded,
     "DatesLogged":    dates_logged }))
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
+# დროებითი უჯრა — commit-მდე წაშალე
+test = spark.createDataFrame(
+    [(v,) for v in ["Cash", "BOG Pay", "TBC_Pay", "bog  pay", "QR", "Qr-Code",
+                    "Apple-Pay", "ბარათი", "Crypto", None]], "paymentmethod string")
+test = test.withColumn("payment_method_clean",
+    payment_expr[F.regexp_replace(F.lower(F.col("paymentmethod")), r"[\s_\-]+", " ")])
+display(test)
+# მოსალოდნელი: CASH, MOBILE, MOBILE, MOBILE, QR, QR, MOBILE, CARD, NULL, NULL
+# "Crypto" -> UNKNOWN_PAYMENT_METHOD, NULL -> REQUIRED_FIELD_MISSING
 
 # METADATA ********************
 
