@@ -1,0 +1,35 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/variableLibrary/definition/variables/1.0.0/schema.json",
+  "variables": [
+    {
+      "name": "DWH_Workspace_Id",
+      "note": "",
+      "type": "String",
+      "value": "44d38df2-2370-4631-ae87-8c007e6f1987"
+    },
+    {
+      "name": "DWH_Control_Id",
+      "note": "",
+      "type": "String",
+      "value": "0f5fd5c0-a8b4-4f0f-8a50-f93ec92739d2"
+    },
+    {
+      "name": "DWH_Endpoint",
+      "note": "",
+      "type": "String",
+      "value": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com"
+    },
+    {
+      "name": "LH_Bronze_Id",
+      "note": "",
+      "type": "String",
+      "value": "80114610-a31d-47e6-92c0-53bedff7117d"
+    },
+    {
+      "name": "NB_Bronze_To_Silver_Id",
+      "note": "",
+      "type": "String",
+      "value": "41e580d7-4d8c-4a51-b2a1-54d06975a9b5"
+    }
+  ]
+}

@@ -2,90 +2,84 @@
   "properties": {
     "activities": [
       {
+        "name": "Lookup_Old_WM",
         "type": "Lookup",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
         "typeProperties": {
           "source": {
             "type": "DataWarehouseSource",
             "sqlReaderQuery": "SELECT TableName,\n       CONVERT(VARCHAR(27), WatermarkValue, 126) AS WatermarkValue\nFROM dbo.Silver_Watermark\nWHERE TableName = 'Silver_Sales';",
-            "partitionOption": "None",
-            "queryTimeout": "02:00:00"
+            "queryTimeout": "02:00:00",
+            "partitionOption": "None"
           },
           "datasetSettings": {
-            "type": "DataWarehouseTable",
-            "schema": [],
+            "annotations": [],
             "linkedService": {
-              "name": "DWH_Control_MG",
+              "name": "1c98102d_f8ae_4ef1_863e_186e588b1c4f",
               "properties": {
+                "annotations": [],
                 "type": "DataWarehouse",
                 "typeProperties": {
-                  "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
-                  "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
-                  "workspaceId": "00000000-0000-0000-0000-000000000000"
-                },
-                "annotations": []
+                  "endpoint": "@pipeline().libraryVariables.VL_DWH_Endpoint",
+                  "artifactId": "@pipeline().libraryVariables.VL_DWH_Control_Id",
+                  "workspaceId": "@pipeline().libraryVariables.VL_DWH_Workspace_Id"
+                }
               }
             },
-            "annotations": []
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "typeProperties": {}
           }
-        },
+        }
+      },
+      {
+        "name": "Lookup_New_WM",
+        "type": "Lookup",
+        "dependsOn": [],
         "policy": {
           "timeout": "0.12:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
+          "secureOutput": false,
+          "secureInput": false
         },
-        "name": "Lookup_Old_WM",
-        "dependsOn": []
-      },
-      {
-        "type": "Lookup",
         "typeProperties": {
           "source": {
             "type": "DataWarehouseSource",
             "sqlReaderQuery": "SELECT \n    CONVERT(VARCHAR(27), WatermarkValue, 126) AS NewWatermarkValue\nFROM dbo.Bronze_Watermark\nWHERE TableName = 'Bronze_wm';",
-            "partitionOption": "None",
-            "queryTimeout": "02:00:00"
+            "queryTimeout": "02:00:00",
+            "partitionOption": "None"
           },
           "datasetSettings": {
-            "type": "DataWarehouseTable",
-            "schema": [],
+            "annotations": [],
             "linkedService": {
-              "name": "DWH_Control_MG",
+              "name": "91e96136_0b2b_402d_9a73_009a41ed6766",
               "properties": {
+                "annotations": [],
                 "type": "DataWarehouse",
                 "typeProperties": {
-                  "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
-                  "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
-                  "workspaceId": "00000000-0000-0000-0000-000000000000"
-                },
-                "annotations": []
+                  "endpoint": "@pipeline().libraryVariables.VL_DWH_Endpoint",
+                  "artifactId": "@pipeline().libraryVariables.VL_DWH_Control_Id",
+                  "workspaceId": "@pipeline().libraryVariables.VL_DWH_Workspace_Id"
+                }
               }
             },
-            "annotations": []
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "typeProperties": {}
           }
-        },
-        "policy": {
-          "timeout": "0.12:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "Lookup_New_WM",
-        "dependsOn": []
+        }
       },
       {
-        "type": "SetVariable",
-        "typeProperties": {
-          "variableName": "Var_RunID",
-          "value": "@guid()"
-        },
-        "policy": {
-          "secureInput": false,
-          "secureOutput": false
-        },
         "name": "Var_RunID",
+        "type": "SetVariable",
         "dependsOn": [
           {
             "activity": "Lookup_New_WM",
@@ -99,10 +93,37 @@
               "Succeeded"
             ]
           }
-        ]
+        ],
+        "policy": {
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "variableName": "Var_RunID",
+          "value": {
+            "value": "@guid()",
+            "type": "Expression"
+          }
+        }
       },
       {
+        "name": "Log_Start",
         "type": "SqlServerStoredProcedure",
+        "dependsOn": [
+          {
+            "activity": "Var_RunID",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
         "typeProperties": {
           "storedProcedureName": "[dbo].[usp_Silver_LogStart]",
           "storedProcedureParameters": {
@@ -111,7 +132,10 @@
               "type": "String"
             },
             "RunID": {
-              "value": "@variables('Var_RunID')",
+              "value": {
+                "value": "@variables('Var_RunID')",
+                "type": "Expression"
+              },
               "type": "Guid"
             },
             "TableName": {
@@ -121,47 +145,113 @@
           }
         },
         "linkedService": {
-          "name": "DWH_Control_MG",
+          "name": "1ac14347_1734_4dbe_b76c_dc6e38a652ed",
           "properties": {
+            "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
-              "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
-              "workspaceId": "00000000-0000-0000-0000-000000000000"
-            },
-            "annotations": []
+              "endpoint": "@pipeline().libraryVariables.VL_DWH_Endpoint",
+              "artifactId": "@pipeline().libraryVariables.VL_DWH_Control_Id",
+              "workspaceId": "@pipeline().libraryVariables.VL_DWH_Workspace_Id"
+            }
           }
-        },
-        "policy": {
-          "timeout": "0.12:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "Log_Start",
+        }
+      },
+      {
+        "name": "If_New_Data",
+        "type": "IfCondition",
         "dependsOn": [
           {
-            "activity": "Var_RunID",
+            "activity": "Log_Start",
             "dependencyConditions": [
               "Succeeded"
             ]
           }
-        ]
-      },
-      {
-        "type": "IfCondition",
+        ],
         "typeProperties": {
           "expression": {
             "value": "@greater(\n    ticks(activity('Lookup_New_WM').output.firstRow.NewWatermarkValue),\n    ticks(activity('Lookup_Old_WM').output.firstRow.WatermarkValue) )",
             "type": "Expression"
           },
+          "ifFalseActivities": [
+            {
+              "name": "Log_NoData",
+              "type": "SqlServerStoredProcedure",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "storedProcedureName": "[dbo].[usp_Silver_LogSuccess]",
+                "storedProcedureParameters": {
+                  "RowsRead": {
+                    "value": "0",
+                    "type": "Int32"
+                  },
+                  "RowsRejected": {
+                    "value": "0",
+                    "type": "Int32"
+                  },
+                  "RowsSuperseded": {
+                    "value": "0",
+                    "type": "Int32"
+                  },
+                  "RowsValid": {
+                    "value": "0",
+                    "type": "Int32"
+                  },
+                  "RunID": {
+                    "value": {
+                      "value": "@variables('Var_RunID')",
+                      "type": "Expression"
+                    },
+                    "type": "Guid"
+                  },
+                  "Status": {
+                    "value": "NoDate",
+                    "type": "String"
+                  }
+                }
+              },
+              "linkedService": {
+                "name": "5b27a35b_8384_490f_a5bd_bf1837d0e701",
+                "properties": {
+                  "annotations": [],
+                  "type": "DataWarehouse",
+                  "typeProperties": {
+                    "endpoint": "@pipeline().libraryVariables.VL_DWH_Endpoint",
+                    "artifactId": "@pipeline().libraryVariables.VL_DWH_Control_Id",
+                    "workspaceId": "@pipeline().libraryVariables.VL_DWH_Workspace_Id"
+                  }
+                }
+              }
+            }
+          ],
           "ifTrueActivities": [
             {
+              "name": "NB_Bronze_To_Silver",
               "type": "TridentNotebook",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
               "typeProperties": {
-                "notebookId": "6975a9b5-54d0-b2a1-4a51-4d8c41e580d7",
-                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                "notebookId": {
+                  "value": "@pipeline().libraryVariables.VL_NB_Bronze_To_Silver_Id",
+                  "type": "Expression"
+                },
+                "workspaceId": {
+                  "value": "@pipeline().libraryVariables.VL_DWH_Workspace_Id",
+                  "type": "Expression"
+                },
                 "parameters": {
                   "run_id": {
                     "value": "@variables('Var_RunID')",
@@ -176,52 +266,11 @@
                     "type": "string"
                   }
                 }
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "NB_Bronze_To_Silver",
-              "dependsOn": []
+              }
             },
             {
-              "type": "SqlServerStoredProcedure",
-              "typeProperties": {
-                "storedProcedureName": "[dbo].[usp_Silver_WriteWatermark]",
-                "storedProcedureParameters": {
-                  "TableName": {
-                    "value": "@activity('Lookup_Old_WM').output.firstRow.TableName",
-                    "type": "String"
-                  },
-                  "WatermarkValue": {
-                    "value": "@activity('Lookup_New_WM').output.firstRow.NewWatermarkValue",
-                    "type": "String"
-                  }
-                }
-              },
-              "linkedService": {
-                "name": "DWH_Control_MG",
-                "properties": {
-                  "type": "DataWarehouse",
-                  "typeProperties": {
-                    "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
-                    "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000"
-                  },
-                  "annotations": []
-                }
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
               "name": "Update_Silver_WM",
+              "type": "SqlServerStoredProcedure",
               "dependsOn": [
                 {
                   "activity": "NB_Bronze_To_Silver",
@@ -229,59 +278,49 @@
                     "Succeeded"
                   ]
                 }
-              ]
-            },
-            {
-              "type": "SqlServerStoredProcedure",
+              ],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
               "typeProperties": {
-                "storedProcedureName": "[dbo].[usp_Silver_LogSuccess]",
+                "storedProcedureName": "[dbo].[usp_Silver_WriteWatermark]",
                 "storedProcedureParameters": {
-                  "RowsRead": {
-                    "value": "@json(activity('NB_Bronze_To_Silver').output.result.exitValue).RowsRead",
-                    "type": "Int32"
+                  "TableName": {
+                    "value": {
+                      "value": "@activity('Lookup_Old_WM').output.firstRow.TableName",
+                      "type": "Expression"
+                    },
+                    "type": "String"
                   },
-                  "RowsRejected": {
-                    "value": "@json(activity('NB_Bronze_To_Silver').output.result.exitValue).RowsRejected",
-                    "type": "Int32"
-                  },
-                  "RowsSuperseded": {
-                    "value": "@json(activity('NB_Bronze_To_Silver').output.result.exitValue).RowsSuperseded",
-                    "type": "Int32"
-                  },
-                  "RowsValid": {
-                    "value": "@json(activity('NB_Bronze_To_Silver').output.result.exitValue).RowsValid",
-                    "type": "Int32"
-                  },
-                  "RunID": {
-                    "value": "@variables('Var_RunID')",
-                    "type": "Guid"
-                  },
-                  "Status": {
-                    "value": "@json(activity('NB_Bronze_To_Silver').output.result.exitValue).Status",
+                  "WatermarkValue": {
+                    "value": {
+                      "value": "@activity('Lookup_New_WM').output.firstRow.NewWatermarkValue",
+                      "type": "Expression"
+                    },
                     "type": "String"
                   }
                 }
               },
               "linkedService": {
-                "name": "DWH_Control_MG",
+                "name": "e4b9347d_5ecf_4cb5_a66c_a4a4d9b38518",
                 "properties": {
+                  "annotations": [],
                   "type": "DataWarehouse",
                   "typeProperties": {
-                    "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
-                    "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000"
-                  },
-                  "annotations": []
+                    "endpoint": "@pipeline().libraryVariables.VL_DWH_Endpoint",
+                    "artifactId": "@pipeline().libraryVariables.VL_DWH_Control_Id",
+                    "workspaceId": "@pipeline().libraryVariables.VL_DWH_Workspace_Id"
+                  }
                 }
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
+              }
+            },
+            {
               "name": "Log_Success",
+              "type": "SqlServerStoredProcedure",
               "dependsOn": [
                 {
                   "activity": "Update_Silver_WM",
@@ -289,43 +328,127 @@
                     "Succeeded"
                   ]
                 }
-              ]
+              ],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "storedProcedureName": "[dbo].[usp_Silver_LogSuccess]",
+                "storedProcedureParameters": {
+                  "RowsRead": {
+                    "value": {
+                      "value": "@json(activity('NB_Bronze_To_Silver').output.result.exitValue).RowsRead",
+                      "type": "Expression"
+                    },
+                    "type": "Int32"
+                  },
+                  "RowsRejected": {
+                    "value": {
+                      "value": "@json(activity('NB_Bronze_To_Silver').output.result.exitValue).RowsRejected",
+                      "type": "Expression"
+                    },
+                    "type": "Int32"
+                  },
+                  "RowsSuperseded": {
+                    "value": {
+                      "value": "@json(activity('NB_Bronze_To_Silver').output.result.exitValue).RowsSuperseded",
+                      "type": "Expression"
+                    },
+                    "type": "Int32"
+                  },
+                  "RowsValid": {
+                    "value": {
+                      "value": "@json(activity('NB_Bronze_To_Silver').output.result.exitValue).RowsValid",
+                      "type": "Expression"
+                    },
+                    "type": "Int32"
+                  },
+                  "RunID": {
+                    "value": {
+                      "value": "@variables('Var_RunID')",
+                      "type": "Expression"
+                    },
+                    "type": "Guid"
+                  },
+                  "Status": {
+                    "value": {
+                      "value": "@json(activity('NB_Bronze_To_Silver').output.result.exitValue).Status",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  }
+                }
+              },
+              "linkedService": {
+                "name": "40a8502e_3994_4f85_85d3_b2f0f4945d2e",
+                "properties": {
+                  "annotations": [],
+                  "type": "DataWarehouse",
+                  "typeProperties": {
+                    "endpoint": "@pipeline().libraryVariables.VL_DWH_Endpoint",
+                    "artifactId": "@pipeline().libraryVariables.VL_DWH_Control_Id",
+                    "workspaceId": "@pipeline().libraryVariables.VL_DWH_Workspace_Id"
+                  }
+                }
+              }
             },
             {
+              "name": "Log_Error",
               "type": "SqlServerStoredProcedure",
+              "dependsOn": [
+                {
+                  "activity": "NB_Bronze_To_Silver",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
               "typeProperties": {
                 "storedProcedureName": "[dbo].[usp_Silver_LogError]",
                 "storedProcedureParameters": {
                   "ErrorMessage": {
-                    "value": "@activity('NB_Bronze_To_Silver').error.message",
+                    "value": {
+                      "value": "@activity('NB_Bronze_To_Silver').error.message",
+                      "type": "Expression"
+                    },
                     "type": "String"
                   },
                   "RunID": {
-                    "value": "@variables('Var_RunID')",
+                    "value": {
+                      "value": "@variables('Var_RunID')",
+                      "type": "Expression"
+                    },
                     "type": "Guid"
                   }
                 }
               },
               "linkedService": {
-                "name": "DWH_Control_MG",
+                "name": "b931c253_d5b2_4e6f_9c0c_c32e06556553",
                 "properties": {
+                  "annotations": [],
                   "type": "DataWarehouse",
                   "typeProperties": {
-                    "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
-                    "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000"
-                  },
-                  "annotations": []
+                    "endpoint": "@pipeline().libraryVariables.VL_DWH_Endpoint",
+                    "artifactId": "@pipeline().libraryVariables.VL_DWH_Control_Id",
+                    "workspaceId": "@pipeline().libraryVariables.VL_DWH_Workspace_Id"
+                  }
                 }
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Log_Error",
+              }
+            },
+            {
+              "name": "Office365Email1",
+              "type": "Office365Email",
               "dependsOn": [
                 {
                   "activity": "NB_Bronze_To_Silver",
@@ -333,42 +456,29 @@
                     "Failed"
                   ]
                 }
-              ]
-            },
-            {
-              "type": "Office365Email",
+              ],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
               "typeProperties": {
-                "body": "<p><b>Log RunID:</b> @{variables('Var_RunID')}</p>\n<p><b>დრო (UTC):</b> @{utcNow()}</p>",
                 "to": "gubelidze@live.com",
-                "subject": "@{pipeline().Pipeline} FAILED – NB_Bronze_To_Silver"
+                "subject": {
+                  "value": "@{pipeline().Pipeline} FAILED – NB_Bronze_To_Silver",
+                  "type": "Expression"
+                },
+                "body": "<p><b>Log RunID:</b> @{variables('Var_RunID')}</p>\n<p><b>დრო (UTC):</b> @{utcNow()}</p>"
               },
               "externalReferences": {
                 "connection": "a6557eb1-94bc-4b43-9995-f6a6281f6fe7"
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Office365Email1",
-              "dependsOn": [
-                {
-                  "activity": "NB_Bronze_To_Silver",
-                  "dependencyConditions": [
-                    "Failed"
-                  ]
-                }
-              ]
+              }
             },
             {
-              "type": "Fail",
-              "typeProperties": {
-                "message": "@{activity('NB_Bronze_To_Silver').error.message}",
-                "errorCode": "\t@{activity('NB_Bronze_To_Silver').error.errorCode}"
-              },
               "name": "Fail1",
+              "type": "Fail",
               "dependsOn": [
                 {
                   "activity": "Log_Error",
@@ -376,12 +486,38 @@
                     "Succeeded"
                   ]
                 }
-              ]
+              ],
+              "typeProperties": {
+                "message": {
+                  "value": "@{activity('NB_Bronze_To_Silver').error.message}",
+                  "type": "Expression"
+                },
+                "errorCode": {
+                  "value": "\t@{activity('NB_Bronze_To_Silver').error.errorCode}",
+                  "type": "Expression"
+                }
+              }
             },
             {
+              "name": "Log_WM_Error",
               "type": "SqlServerStoredProcedure",
+              "dependsOn": [
+                {
+                  "activity": "Update_Silver_WM",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
               "typeProperties": {
-                "storedProcedureName": "[dbo].[usp_Silver_LogError]",
+                "storedProcedureName": " [dbo].[usp_Silver_LogError]",
                 "storedProcedureParameters": {
                   "ErrorMessage": {
                     "value": {
@@ -391,47 +527,30 @@
                     "type": "String"
                   },
                   "RunID": {
-                    "value": "@variables('Var_RunID')",
+                    "value": {
+                      "value": "@variables('Var_RunID')",
+                      "type": "Expression"
+                    },
                     "type": "Guid"
                   }
                 }
               },
               "linkedService": {
-                "name": "DWH_Control_MG",
+                "name": "68f3b2e4_5a25_426b_b9c2_56271f901e6e",
                 "properties": {
+                  "annotations": [],
                   "type": "DataWarehouse",
                   "typeProperties": {
-                    "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
-                    "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000"
-                  },
-                  "annotations": []
+                    "endpoint": "@pipeline().libraryVariables.VL_DWH_Endpoint",
+                    "artifactId": "@pipeline().libraryVariables.VL_DWH_Control_Id",
+                    "workspaceId": "@pipeline().libraryVariables.VL_DWH_Workspace_Id"
+                  }
                 }
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Log_WM_Error",
-              "dependsOn": [
-                {
-                  "activity": "Update_Silver_WM",
-                  "dependencyConditions": [
-                    "Failed"
-                  ]
-                }
-              ]
+              }
             },
             {
-              "type": "Fail",
-              "typeProperties": {
-                "message": "@{activity('Update_Silver_WM').error.message}",
-                "errorCode": "\tSILVER_WM_UPDATE_FAILED"
-              },
               "name": "Fail2",
+              "type": "Fail",
               "dependsOn": [
                 {
                   "activity": "Log_WM_Error",
@@ -439,43 +558,18 @@
                     "Succeeded"
                   ]
                 }
-              ]
+              ],
+              "typeProperties": {
+                "message": {
+                  "value": "@{activity('Update_Silver_WM').error.message}",
+                  "type": "Expression"
+                },
+                "errorCode": "\tSILVER_WM_UPDATE_FAILED"
+              }
             },
             {
-              "type": "SqlServerStoredProcedure",
-              "typeProperties": {
-                "storedProcedureName": "[dbo].[usp_Silver_LogError]",
-                "storedProcedureParameters": {
-                  "ErrorMessage": {
-                    "value": "@{activity('Log_Success').error.message}",
-                    "type": "String"
-                  },
-                  "RunID": {
-                    "value": "@variables('Var_RunID')",
-                    "type": "Guid"
-                  }
-                }
-              },
-              "linkedService": {
-                "name": "DWH_Control_MG",
-                "properties": {
-                  "type": "DataWarehouse",
-                  "typeProperties": {
-                    "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
-                    "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000"
-                  },
-                  "annotations": []
-                }
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
               "name": "Log_Success_Error",
+              "type": "SqlServerStoredProcedure",
               "dependsOn": [
                 {
                   "activity": "Log_Success",
@@ -483,79 +577,80 @@
                     "Failed"
                   ]
                 }
-              ]
-            }
-          ],
-          "ifFalseActivities": [
-            {
-              "type": "SqlServerStoredProcedure",
-              "typeProperties": {
-                "storedProcedureName": "[dbo].[usp_Silver_LogSuccess]",
-                "storedProcedureParameters": {
-                  "RowsRead": {
-                    "value": "0",
-                    "type": "Int32"
-                  },
-                  "RowsRejected": {
-                    "value": "0",
-                    "type": "Int32"
-                  },
-                  "RowsSuperseded": {
-                    "value": "0",
-                    "type": "Int32"
-                  },
-                  "RowsValid": {
-                    "value": "0",
-                    "type": "Int32"
-                  },
-                  "RunID": {
-                    "value": "@variables('Var_RunID')",
-                    "type": "Guid"
-                  },
-                  "Status": {
-                    "value": "NoDate",
-                    "type": "String"
-                  }
-                }
-              },
-              "linkedService": {
-                "name": "DWH_Control_MG",
-                "properties": {
-                  "type": "DataWarehouse",
-                  "typeProperties": {
-                    "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
-                    "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000"
-                  },
-                  "annotations": []
-                }
-              },
+              ],
               "policy": {
                 "timeout": "0.12:00:00",
                 "retry": 0,
                 "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
+                "secureOutput": false,
+                "secureInput": false
               },
-              "name": "Log_NoData",
-              "dependsOn": []
+              "typeProperties": {
+                "storedProcedureName": "[dbo].[usp_Silver_LogError]",
+                "storedProcedureParameters": {
+                  "ErrorMessage": {
+                    "value": {
+                      "value": "@{activity('Log_Success').error.message}",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "RunID": {
+                    "value": {
+                      "value": "@variables('Var_RunID')",
+                      "type": "Expression"
+                    },
+                    "type": "Guid"
+                  }
+                }
+              },
+              "linkedService": {
+                "name": "6d8e3629_a2a9_4ce7_8ab0_9b858515e3b4",
+                "properties": {
+                  "annotations": [],
+                  "type": "DataWarehouse",
+                  "typeProperties": {
+                    "endpoint": "@pipeline().libraryVariables.VL_DWH_Endpoint",
+                    "artifactId": "@pipeline().libraryVariables.VL_DWH_Control_Id",
+                    "workspaceId": "@pipeline().libraryVariables.VL_DWH_Workspace_Id"
+                  }
+                }
+              }
             }
           ]
-        },
-        "name": "If_New_Data",
-        "dependsOn": [
-          {
-            "activity": "Log_Start",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ]
+        }
       }
     ],
     "variables": {
       "Var_RunID": {
         "type": "String"
+      }
+    },
+    "libraryVariables": {
+      "VL_DWH_Workspace_Id": {
+        "type": "String",
+        "variableName": "DWH_Workspace_Id",
+        "libraryName": "VL"
+      },
+      "VL_DWH_Control_Id": {
+        "type": "String",
+        "variableName": "DWH_Control_Id",
+        "libraryName": "VL"
+      },
+      "VL_DWH_Endpoint": {
+        "type": "String",
+        "variableName": "DWH_Endpoint",
+        "libraryName": "VL"
+      },
+      "VL_LH_Bronze_Id": {
+        "type": "String",
+        "variableName": "LH_Bronze_Id",
+        "libraryName": "VL"
+      },
+      "VL_NB_Bronze_To_Silver_Id": {
+        "type": "String",
+        "variableName": "NB_Bronze_To_Silver_Id",
+        "libraryName": "VL"
       }
     }
   }

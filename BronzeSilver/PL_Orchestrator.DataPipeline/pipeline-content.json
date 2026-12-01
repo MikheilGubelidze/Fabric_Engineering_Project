@@ -1,0 +1,416 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "SetVariable",
+        "typeProperties": {
+          "variableName": "Var_OrchRunID",
+          "value": "@guid()"
+        },
+        "policy": {
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Var_OrchRunID",
+        "dependsOn": []
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[usp_Orch_LogStart]",
+          "storedProcedureParameters": {
+            "Environment": {
+              "value": "DEV",
+              "type": "String"
+            },
+            "OrchRunID": {
+              "value": "@variables('Var_OrchRunID')",
+              "type": "Guid"
+            },
+            "PipelineName": {
+              "value": "\t@pipeline().Pipeline",
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "DWH_Control_MG",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
+              "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Log_Start",
+        "dependsOn": [
+          {
+            "activity": "Var_OrchRunID",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {},
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "36871706-4f05-8985-46da-b747cb398174",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "47f269d2-9819-430b-8973-88a4fbc9d00b"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Invoke_Bronze",
+        "dependsOn": [
+          {
+            "activity": "Log_Start",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {},
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "77c835e9-d943-a477-46e3-c4b956914827",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "47f269d2-9819-430b-8973-88a4fbc9d00b"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Invoke_Silver",
+        "dependsOn": [
+          {
+            "activity": "Invoke_Bronze",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {},
+          "waitOnCompletion": true,
+          "workspaceId": "8a5b9956-d40b-4a47-a187-af1b4b6f5969",
+          "pipelineId": "88c4bf3c-96f4-4981-a975-ecf134793a5e",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "47f269d2-9819-430b-8973-88a4fbc9d00b"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Invoke_Gold",
+        "dependsOn": [
+          {
+            "activity": "Invoke_Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[usp_Orch_LogEnd]",
+          "storedProcedureParameters": {
+            "ErrorMessage": {
+              "value": null,
+              "type": "String"
+            },
+            "FailedStage": {
+              "value": null,
+              "type": "String"
+            },
+            "OrchRunID": {
+              "value": "@variables('Var_OrchRunID')",
+              "type": "Guid"
+            },
+            "Status": {
+              "value": "Success",
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "DWH_Control_MG",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
+              "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Log_Success",
+        "dependsOn": [
+          {
+            "activity": "Invoke_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[usp_Orch_LogEnd]",
+          "storedProcedureParameters": {
+            "ErrorMessage": {
+              "value": "@activity('Invoke_Bronze').error.message",
+              "type": "String"
+            },
+            "FailedStage": {
+              "value": "Bronze",
+              "type": "String"
+            },
+            "OrchRunID": {
+              "value": "@variables('Var_OrchRunID')",
+              "type": "Guid"
+            },
+            "Status": {
+              "value": "Failed",
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "DWH_Control_MG",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
+              "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Log_Fail_Bronze",
+        "dependsOn": [
+          {
+            "activity": "Invoke_Bronze",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[usp_Orch_LogEnd]",
+          "storedProcedureParameters": {
+            "ErrorMessage": {
+              "value": "@activity('Invoke_Silver').error.message",
+              "type": "String"
+            },
+            "FailedStage": {
+              "value": "Silver",
+              "type": "String"
+            },
+            "OrchRunID": {
+              "value": "@variables('Var_OrchRunID')",
+              "type": "Guid"
+            },
+            "Status": {
+              "value": "Failed",
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "DWH_Control_MG",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
+              "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Log_Fail_Silver",
+        "dependsOn": [
+          {
+            "activity": "Invoke_Silver",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[usp_Orch_LogEnd]",
+          "storedProcedureParameters": {
+            "ErrorMessage": {
+              "value": "@activity('Invoke_Gold').error.message",
+              "type": "String"
+            },
+            "FailedStage": {
+              "value": "Gold",
+              "type": "String"
+            },
+            "OrchRunID": {
+              "value": "@variables('Var_OrchRunID')",
+              "type": "Guid"
+            },
+            "Status": {
+              "value": "Failed",
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "DWH_Control_MG",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "c92739d2-f93e-8a50-4f0f-a8b40f5fd5c0",
+              "endpoint": "2k4cbaxoohluvdfwgtsz6g3rqu-6kg5grdqemyunluhrqah43yzq4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Log_Fail_Gold",
+        "dependsOn": [
+          {
+            "activity": "Invoke_Gold",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Fail",
+        "typeProperties": {
+          "message": "@{activity('Invoke_Bronze').error.message} Error",
+          "errorCode": "ORCH_BRONZE_FAILED"
+        },
+        "name": "Fail_Bronze",
+        "dependsOn": [
+          {
+            "activity": "Log_Fail_Bronze",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Fail",
+        "typeProperties": {
+          "message": "@{activity('Invoke_Silver').error.message} Error",
+          "errorCode": "ORCH_SILVER_FAILED"
+        },
+        "name": "Fail_Silver",
+        "dependsOn": [
+          {
+            "activity": "Log_Fail_Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Fail",
+        "typeProperties": {
+          "message": "@{activity('Invoke_Gold').error.message} Error",
+          "errorCode": "ORCH_GOLD_FAILED"
+        },
+        "name": "Fail_Gold",
+        "dependsOn": [
+          {
+            "activity": "Log_Fail_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "variables": {
+      "Var_OrchRunID": {
+        "type": "String"
+      }
+    },
+    "concurrency": 1
+  }
+}

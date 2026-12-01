@@ -1,0 +1,26 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/variableLibrary/definition/valueSet/1.0.0/schema.json",
+  "name": "Prod",
+  "variableOverrides": [
+    {
+      "name": "DWH_Workspace_Id",
+      "value": "58ee6fa1-330e-4e33-9d15-c8af5993415c"
+    },
+    {
+      "name": "DWH_Control_Id",
+      "value": "dab259e4-bc52-4d76-b73c-600c549cd198"
+    },
+    {
+      "name": "DWH_Endpoint",
+      "value": "2k4cbaxoohluvdfwgtsz6g3rqu-ufx64waogmzu5hivzcxvte2blq.datawarehouse.fabric.microsoft.com"
+    },
+    {
+      "name": "LH_Bronze_Id",
+      "value": "ac2ad958-89b1-4b05-a53f-1f7ed83b8be4"
+    },
+    {
+      "name": "NB_Bronze_To_Silver_Id",
+      "value": "878eddf1-b52c-4da0-bd6c-6dd7e8c839c5"
+    }
+  ]
+}
