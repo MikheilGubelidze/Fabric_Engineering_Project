@@ -32,14 +32,9 @@
 
 # PARAMETERS CELL ********************
 
-#run_id  = "manual-run"
-#wm_from = "1900-01-01T00:00:00"   # Lookup_Old_WM  → dbo.Silver_Watermark
-#wm_to   = "1900-01-01T00:00:00"    # Lookup_New_WM  → dbo.Bronze_Watermark
-
-run_id  = "dev-test-DE-27"
-wm_from = "2026-11-20T14:51:24"
-wm_to   = "2026-11-20T14:51:25"
-
+run_id  = "manual-run"
+wm_from = "1900-01-01T00:00:00"   # Lookup_Old_WM  → dbo.Silver_Watermark
+wm_to   = "1900-01-01T00:00:00"    # Lookup_New_WM  → dbo.Bronze_Watermark
 
 
 # METADATA ********************
@@ -465,25 +460,6 @@ notebookutils.notebook.exit(json.dumps({
     "RowsRejected":   rows_rejected,
     "RowsSuperseded": rows_superseded,
     "DatesLogged":    dates_logged }))
-
-# METADATA ********************
-
-# META {
-# META   "language": "python",
-# META   "language_group": "synapse_pyspark"
-# META }
-
-# CELL ********************
-
-# დროებითი უჯრა — commit-მდე წაშალე
-test = spark.createDataFrame(
-    [(v,) for v in ["Cash", "BOG Pay", "TBC_Pay", "bog  pay", "QR", "Qr-Code",
-                    "Apple-Pay", "ბარათი", "Crypto", None]], "paymentmethod string")
-test = test.withColumn("payment_method_clean",
-    payment_expr[F.regexp_replace(F.lower(F.col("paymentmethod")), r"[\s_\-]+", " ")])
-display(test)
-# მოსალოდნელი: CASH, MOBILE, MOBILE, MOBILE, QR, QR, MOBILE, CARD, NULL, NULL
-# "Crypto" -> UNKNOWN_PAYMENT_METHOD, NULL -> REQUIRED_FIELD_MISSING
 
 # METADATA ********************
 
